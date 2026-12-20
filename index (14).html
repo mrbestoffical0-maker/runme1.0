@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RUNME</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;900&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#24272e;--card:#2f333c;--in:#1d1f25;--r:#E3171E;--ln:rgba(255,255,255,.1);--mut:rgba(255,255,255,.62)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:#fff;font:15px 'Plus Jakarta Sans',sans-serif;padding-bottom:90px}
+h1,h2,h3,.logo{font-family:Unbounded,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));position:sticky;top:0;background:var(--in);z-index:5;border-bottom:1px solid var(--ln)}
+.lt{background:var(--r);border-radius:11px;display:grid;place-items:center;padding:6px}
+.pill{background:var(--card);border:1px solid var(--ln);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;display:flex;gap:4px;align-items:center}
+section{display:none;padding:0 16px;animation:up .3s}section.on{display:block}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:14px;margin:12px 0;transition:transform .15s}.card:active{transform:scale(.98)}
+.btn{background:var(--r);color:#fff;border:0;border-radius:14px;padding:13px 18px;font:700 14px 'Plus Jakarta Sans';width:100%;display:flex;gap:8px;justify-content:center;align-items:center;transition:transform .12s}
+.btn:active{transform:scale(.95)}.btn.g{background:transparent;border:1.5px solid var(--r)}.btn.s{width:auto;padding:8px 14px}
+input,select{width:100%;background:var(--in);border:1px solid var(--ln);color:#fff;border-radius:12px;padding:12px;margin:5px 0 10px;font:inherit}
+option{background:var(--in)}input::placeholder{color:var(--mut)}input[type=range]{padding:0;accent-color:var(--r)}
+label{font-size:12px;color:var(--mut);font-weight:600}
+.stories{display:flex;gap:14px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.st{text-align:center;font-size:11px;color:var(--mut);flex:none;width:62px}
+.ring{width:60px;height:60px;border-radius:50%;padding:3px;border:2.5px solid var(--r);margin-bottom:4px}.ring.add{display:grid;place-items:center;border-style:dashed;color:var(--r)}
+.av{width:100%;height:100%;border-radius:50%;background:var(--in) center/cover;display:grid;place-items:center;font-weight:700;overflow:hidden}.av svg{width:100%;height:100%}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(227,23,30,.22);white-space:nowrap}.badge.paid{background:var(--r)}
+.stack{display:flex}.stack .av{width:24px;height:24px;border:2px solid var(--card);margin-left:-8px;font-size:10px}.stack .av:first-child{margin:0}
+.mut{color:var(--mut);font-size:13px;display:flex;gap:5px;align-items:center}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--in);border-top:1px solid var(--ln);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;background:0;border:0;color:var(--mut);font:700 11px 'Plus Jakarta Sans';display:grid;gap:2px;justify-items:center;padding:6px}nav button.on{color:var(--r)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:10}.modal.on{display:flex}
+.sheet{background:var(--bg);border-radius:24px 24px 0 0;width:100%;max-height:92vh;overflow:auto;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom));animation:up .3s}
+.map{height:250px;border-radius:16px;margin:10px 0;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stats b{display:block;font:900 22px Unbounded}
+.code{font:900 32px Unbounded;letter-spacing:5px;text-align:center}
+.bar{height:3px;background:var(--ln);border-radius:3px;overflow:hidden;margin-bottom:14px}.bar i{display:block;height:100%;background:var(--r);width:0;transition:width 5s linear}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.chip{border:1.5px solid var(--r);background:transparent;color:#fff;border-radius:99px;padding:8px 14px;font:700 13px 'Plus Jakarta Sans'}.chip.on{background:var(--r)}
+.mk{width:28px;height:28px;border-radius:50%;background:#fff;color:var(--r);border:3px solid var(--r);display:grid;place-items:center;font:700 12px Unbounded}
+.mk.f,.mk.meet{background:var(--r);color:#fff;border-color:#fff}.mk.me{width:18px;height:18px;background:var(--r);border-color:#fff;box-shadow:0 0 0 2px var(--r)}.mk.arr{width:20px;height:20px;border:2px solid #fff;background:var(--r);color:#fff}
+.dot{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--r);font:700 11px Unbounded;flex:none}.dot.f{background:var(--r);color:#fff}
+.warn{background:var(--r);border-radius:12px;padding:10px 12px;font-weight:700;display:none;gap:8px;align-items:center;margin:8px 0}
+.avp{width:92px;height:92px;margin:0 auto 12px}.avp .ring{width:92px;height:92px;margin:0}
+.avgrid{display:flex;gap:10px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}.avgrid button{background:0;border:0;color:#fff;flex:none;width:52px;height:52px;padding:0}.avgrid .av{border:2px solid var(--ln)}
+.lang{margin-top:12px;padding:18px;font-size:16px}
+textarea{width:100%;background:var(--in);border:1px solid var(--ln);color:#fff;border-radius:12px;padding:12px;margin:5px 0 6px;font:inherit;resize:none;height:92px}textarea::placeholder{color:var(--mut)}
+.sk{border-color:var(--ln)!important;background:var(--card);animation:pulse 1.1s infinite alternate}@keyframes pulse{to{opacity:.4}}
+.ring.rs-gold{border-color:#facc15;box-shadow:0 0 12px 2px rgba(250,204,21,.65)}
+.ring.rs-neon{border-color:#22d3ee;box-shadow:0 0 14px 3px rgba(34,211,238,.7)}
+.ring.rs-fire{border-color:#f97316;box-shadow:0 0 14px 3px rgba(249,115,22,.7);animation:glow 1.6s infinite alternate}@keyframes glow{to{box-shadow:0 0 6px 1px rgba(249,115,22,.35)}}
+.ring.rs-rainbow{border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(#f43f5e,#facc15,#22c55e,#22d3ee,#6366f1,#d946ef,#f43f5e) border-box;box-shadow:0 0 12px 2px rgba(217,70,239,.5)}
+.mk.plus{width:30px;height:30px;background:#fff;color:var(--c);border-color:var(--c);box-shadow:0 0 12px 2px var(--c)}
+.m-star{--c:#facc15}.m-flame{--c:#f97316}.m-bolt{--c:#22d3ee}.m-crown{--c:#c084fc}
+.opt{width:46px;height:46px;border-radius:50%;border:2px solid var(--ln);background:var(--in);color:#fff;display:grid;place-items:center;padding:0;font:700 14px 'Plus Jakarta Sans'}.opt.on{border-color:var(--r);box-shadow:0 0 0 2px var(--r)}
+.hl{flex:none;width:64px;text-align:center;font-size:11px;color:var(--mut)}.hl i{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--r) center/cover;font:900 12px Unbounded;color:#fff;font-style:normal;margin-bottom:4px;border:2px solid var(--ln)}
+.cnt{display:flex;justify-content:center;gap:26px;margin-top:12px}.cnt b{display:block;font:900 17px Unbounded}.cnt span{font-size:11px;color:var(--mut)}
+</style></head><body>
+
+<header>
+<div class="row" style="gap:10px"><div class="lt" id="hLogo"></div><b class="logo" style="font-size:17px;letter-spacing:1px">RUNME</b></div>
+<div class="pill"><i data-ic="pin" data-s="14"></i><span id="cityPill">—</span></div>
+</header>
+
+<section id="langScr" style="text-align:center;padding-top:36px">
+<div class="lt" id="bigLogo" style="width:104px;height:104px;margin:0 auto 18px;border-radius:28px;padding:20px"></div>
+<h1 style="font-size:26px;margin-bottom:6px">RUNME</h1><p class="mut" style="justify-content:center;margin-bottom:18px">Language · Язык · Til · Тіл</p>
+<button class="btn lang" onclick="setLang('en')">English</button><button class="btn lang g" onclick="setLang('ru')">Русский</button>
+<button class="btn lang g" onclick="setLang('uz')">O'zbekcha</button><button class="btn lang g" onclick="setLang('kk')">Қазақша</button>
+</section>
+
+<section id="onb">
+<h1 style="margin:16px 0 14px;font-size:22px" data-i="reg"></h1>
+<div class="avp"><div class="ring"><div id="onbAv" style="width:100%;height:100%"></div></div></div>
+<label data-i="choose_av"></label><div class="avgrid" id="onbGrid"></div>
+<input id="fFile" type="file" accept="image/*" hidden>
+<label data-i="name"></label><input id="fFull">
+<label data-i="phone"></label><input id="fPhone" type="tel" value="+998" inputmode="tel">
+<label data-i="city"></label><select id="fCity"></select>
+<button class="btn g" style="margin-bottom:10px" onclick="getContact()"><i data-ic="phone" data-s="16"></i><span data-i="fromtg"></span></button>
+<button class="btn" onclick="register()" data-i="go"></button>
+</section>
+
+<section id="home"><div class="stories" id="stories"></div><h2 style="font-size:17px;margin:12px 0 0" data-i="events"></h2><div id="events"></div></section>
+
+<section id="search">
+<h2 style="font-size:17px;margin:8px 0" data-i="find_friends"></h2>
+<input id="fqIn" maxlength="32" autocomplete="off" enterkeyhint="search" oninput="findDebounce(this.value)">
+<div id="fqRes"></div>
+</section>
+
+<section id="game">
+<h2 style="font-size:17px;margin:8px 0">Hide &amp; Run</h2>
+<div id="gMenu"><button class="btn" style="padding:22px;font-size:16px;margin-bottom:12px" onclick="createSheet()"><i data-ic="plus" data-s="20"></i><span data-i="create_lobby"></span></button>
+<button class="btn g" style="padding:22px;font-size:16px" onclick="joinSheet()"><i data-ic="key" data-s="20"></i><span data-i="join"></span></button>
+<div class="card" style="margin-top:18px"><h3 style="font-size:16px" data-i="rules_title"></h3><p class="mut" style="display:block;margin-top:6px;line-height:1.45" data-i="rules_intro"></p><div class="row" style="align-items:flex-start;justify-content:flex-start;gap:12px;margin-top:14px"><span class="dot f" style="flex:none">1</span><div><b data-i="r1t"></b><p class="mut" style="display:block;margin-top:3px;line-height:1.45" data-i="r1d"></p></div></div><div class="row" style="align-items:flex-start;justify-content:flex-start;gap:12px;margin-top:14px"><span class="dot f" style="flex:none">2</span><div><b data-i="r2t"></b><p class="mut" style="display:block;margin-top:3px;line-height:1.45" data-i="r2d"></p></div></div><div class="row" style="align-items:flex-start;justify-content:flex-start;gap:12px;margin-top:14px"><span class="dot f" style="flex:none">3</span><div><b data-i="r3t"></b><p class="mut" style="display:block;margin-top:3px;line-height:1.45" data-i="r3d"></p></div></div><div class="row" style="align-items:flex-start;justify-content:flex-start;gap:12px;margin-top:14px"><span class="dot f" style="flex:none">4</span><div><b data-i="r4t"></b><p class="mut" style="display:block;margin-top:3px;line-height:1.45" data-i="r4d"></p></div></div><div class="row" style="align-items:flex-start;justify-content:flex-start;gap:12px;margin-top:14px"><span class="dot f" style="flex:none">5</span><div><b data-i="r5t"></b><p class="mut" style="display:block;margin-top:3px;line-height:1.45" data-i="r5d"></p></div></div><div class="row" style="align-items:flex-start;justify-content:flex-start;gap:12px;margin-top:14px"><span class="dot f" style="flex:none">6</span><div><b data-i="r6t"></b><p class="mut" style="display:block;margin-top:3px;line-height:1.45" data-i="r6d"></p></div></div><div class="row" style="align-items:flex-start;justify-content:flex-start;gap:12px;margin-top:14px"><span class="dot f" style="flex:none">7</span><div><b data-i="r7t"></b><p class="mut" style="display:block;margin-top:3px;line-height:1.45" data-i="r7d"></p></div></div></div></div>
+<div id="gLobby" style="display:none">
+<div class="card"><p class="mut" style="justify-content:center" data-i="lobby_code"></p><div class="code" id="lCode"></div><button class="btn g s" style="margin:10px auto 0" onclick="shareCode()"><i data-ic="share" data-s="16"></i><span data-i="share"></span></button></div>
+<div class="card" id="lPlayers"></div>
+<button class="btn" id="startBtn" onclick="startGame()" data-i="start_game"></button>
+<div class="row" style="margin:10px 0"><b id="gRole" class="mut"></b><b id="gTime"></b></div>
+<div class="warn" id="warn"><i data-ic="warn" data-s="18"></i><span data-i="warn"></span></div>
+<div class="map" id="gMap" style="height:340px"></div>
+<button class="btn g" onclick="leaveGame()" data-i="leave"></button></div>
+</section>
+
+<section id="profile"><div class="card" id="pCard" style="text-align:center"><div class="avp" style="margin-bottom:8px" onclick="avSheet()"><div class="ring"><div id="pAv" style="width:100%;height:100%"></div></div></div><h3 id="pName"></h3><p class="mut" style="justify-content:center" id="pSub"></p><p class="mut" id="pId" style="justify-content:center;margin-top:4px;cursor:pointer" onclick="copyId()"></p><span class="badge" id="pPlan" style="display:inline-block;margin-top:8px"></span>
+<p class="mut" id="pUntil" style="justify-content:center;margin-top:6px;display:none"></p>
+<p id="pBio" style="margin-top:10px;word-break:break-word"></p>
+<div class="cnt"><div><b id="pFol">0</b><span data-i="followers"></span></div><div><b id="pFing">0</b><span data-i="following"></span></div></div>
+<div class="row" style="margin-top:14px"><button class="btn g s" style="flex:1" onclick="bioSheet()"><i data-ic="edit" data-s="14"></i><span data-i="bio_edit"></span></button><button class="btn g s" style="flex:1" id="pStyleBtn" onclick="styleSheet()"></button></div></div>
+<div class="card stats"><div><b id="sEv">0</b><span class="mut" style="justify-content:center">Events</span></div><div><b id="sWin">0</b><span class="mut" style="justify-content:center">Hide&amp;Run</span></div><div><b id="sKm">0</b><span class="mut" style="justify-content:center">km</span></div></div>
+<div id="pHl"></div>
+<label data-i="city"></label><select id="pCity" onchange="setCity(this.value)"></select>
+<label data-i="lang"></label><select id="pLang" onchange="setLang(this.value)"><option value="en">English</option><option value="ru">Русский</option><option value="uz">O'zbekcha</option><option value="kk">Қазақша</option></select>
+<div id="orgBox"></div>
+<h3 style="font-size:15px;margin:14px 0 0" data-i="tickets"></h3><div id="myEvents"></div></section>
+
+<nav><button data-t="home" class="on"><i data-ic="home" data-s="22"></i><span data-i="home"></span></button><button data-t="search"><i data-ic="search" data-s="22"></i><span data-i="nav_search"></span></button><button data-t="game"><i data-ic="target" data-s="22"></i>Hide &amp; Run</button><button data-t="profile"><i data-ic="user" data-s="22"></i><span data-i="profile"></span></button></nav>
+<div class="modal" id="modal" onclick="if(event.target===this)closeM()"><div class="sheet" id="sheet"></div></div>
+
+<script>
+// ================= CONFIG — EDIT BEFORE DEPLOY =================
+const API = "https://royal-wind-d089.mrbestoffical0.workers.dev"; // <-- your Cloudflare Worker URL
+const BOT_APP = "runme1_bot/app";                             // <-- your bot Mini App path: t.me/<BOT_APP>?startapp=ev_<id>
+const MAP_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
+const CITIES = ["Tashkent","Samarkand","Bukhara","Andijan","Namangan","Fergana","Karshi","Nukus","Urgench","Termez","Jizzakh","Gulistan","Navoi","Kokand","Margilan","Almaty","Astana","Shymkent","Karaganda","Aktobe","Taraz","Pavlodar","Oskemen","Semey","Atyrau","Kostanay","Aktau"];
+// ================================================================
+const KZ = new Set(CITIES.slice(15));
+const CITY_C = { Tashkent:[69.2797,41.3111], Samarkand:[66.9597,39.6542], Bukhara:[64.4286,39.7747], Andijan:[72.3442,40.7821], Namangan:[71.6726,40.9983], Fergana:[71.7843,40.3864], Karshi:[65.789,38.8606], Nukus:[59.6103,42.4531], Urgench:[60.6333,41.55], Termez:[67.2783,37.2242], Jizzakh:[67.842,40.1158], Gulistan:[68.7842,40.4897], Navoi:[65.3792,40.0844], Kokand:[70.9428,40.5286], Margilan:[71.7246,40.4711], Almaty:[76.9286,43.2567], Astana:[71.4704,51.1605], Shymkent:[69.5901,42.3417], Karaganda:[73.1021,49.806], Aktobe:[57.207,50.2839], Taraz:[71.3667,42.9], Pavlodar:[76.9674,52.2873], Oskemen:[82.6147,49.9714], Semey:[80.2275,50.4111], Atyrau:[51.9238,47.0945], Kostanay:[63.6167,53.2144], Aktau:[51.1694,43.6532] };
+const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand(); tg?.setHeaderColor?.("#1d1f25"); tg?.setBackgroundColor?.("#24272e");
+const DEMO = !tg?.initData, tgu = tg?.initDataUnsafe?.user || { first_name: "Runner" };
+const tgId = tgu?.id || "demo", ME_KEY = `runme_me_${tgId}`, CITY_KEY = `runme_city_${tgId}`, LANG_KEY = `runme_lang_${tgId}`;
+const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const haptic = (x = "light") => tg?.HapticFeedback?.impactOccurred(x);
+
+// ---------- i18n: [en, ru, uz, kk]
+const T = {
+ home:["Home","Главная","Bosh sahifa","Басты бет"], profile:["Profile","Профиль","Profil","Профиль"], reg:["Sign up","Регистрация","Ro'yxatdan o'tish","Тіркелу"],
+ name:["Name","Имя","Ism","Аты"], phone:["Phone (+998 or +7)","Телефон (+998 или +7)","Telefon (+998 yoki +7)","Телефон (+998 немесе +7)"], city:["City","Город","Shahar","Қала"],
+ fromtg:["Get from Telegram","Взять из Telegram","Telegramdan olish","Telegram-нан алу"], go:["Start","Начать","Boshlash","Бастау"], choose_av:["Choose avatar","Выберите аватар","Avatar tanlang","Аватар таңдаңыз"],
+ events:["Events","События","Eventlar","Іс-шаралар"], new_story:["New story","Новая история","Yangi story","Жаңа story"], km_today:["Km today?","Сколько км сегодня?","Bugun necha km?","Бүгін неше км?"],
+ caption:["Caption","Подпись","Izoh","Түсіндірме"], share:["Share","Поделиться","Ulashish","Бөлісу"], free:["Free","Бесплатно","Bepul","Тегін"], join:["Join","Участвовать","Qo'shilish","Қосылу"],
+ ticket:["Ticket","Билет","Chipta","Билет"], no_events:["No events in this city yet","В этом городе пока нет событий","Bu shaharda hozircha event yo'q","Бұл қалада әзірге іс-шара жоқ"],
+ paid_q:["Paid event: {p}. Confirm joining?","Платное событие: {p}. Подтвердить участие?","Pullik event: {p}. Qo'shilishni tasdiqlaysizmi?","Ақылы іс-шара: {p}. Қатысуды растайсыз ба?"],
+ confirm:["Confirm","Подтвердить","Tasdiqlash","Растау"], cancel:["Cancel","Отмена","Bekor qilish","Бас тарту"],
+ show_code:["Show this code to the organizer","Покажите этот код организатору","Tashkilotchiga shu kodni ko'rsating","Бұл кодты ұйымдастырушыға көрсетіңіз"],
+ open_map:["Open location","Открыть место","Manzilni ochish","Орынды ашу"], meet_pt:["Meeting point","Место сбора","Uchrashuv nuqtasi","Жиналу орны"],
+ route_from:["From","Откуда","Qayerdan","Қайдан"], route_to:["To","Куда","Qayergacha","Қайда дейін"], loop:["same point (loop)","та же точка (круг)","shu nuqta (aylana)","сол нүкте (шеңбер)"],
+ no_route:["Route not set — meeting point only","Маршрут не задан — только место сбора","Marshrut kiritilmagan — faqat uchrashuv nuqtasi","Маршрут берілмеген — тек жиналу орны"],
+ create_lobby:["Create lobby","Создать лобби","Lobby yaratish","Лобби құру"], radius:["Safe zone radius","Радиус безопасной зоны","Xavfsiz zona radiusi","Қауіпсіз аймақ радиусы"],
+ hide_t:["Hide time","Время на прятки","Yashirinish vaqti","Тығылу уақыты"], dur:["Game duration","Длительность игры","O'yin davomiyligi","Ойын ұзақтығы"],
+ tap_map:["Tap the map to move the zone center","Нажмите на карту, чтобы сдвинуть центр зоны","Zona markazini ko'chirish uchun xaritaga bosing","Аймақ орталығын жылжыту үшін картаны басыңыз"],
+ create:["Create","Создать","Yaratish","Жасау"], lobby_code:["Lobby code","Код лобби","Lobby kodi","Лобби коды"], players:["Players","Игроки","O'yinchilar","Ойыншылар"],
+ you:["you","вы","siz","сіз"], outside:["outside zone","вне зоны","zonadan tashqarida","аймақтан тыс"], start_game:["Start game (3+ players)","Начать игру (3+ игрока)","O'yinni boshlash (3+ kishi)","Ойынды бастау (3+ адам)"],
+ leave:["Leave","Выйти","Chiqish","Шығу"], waiting:["Waiting…","Ожидание…","Kutilmoqda…","Күту…"], over:["Game over","Игра окончена","O'yin tugadi","Ойын аяқталды"],
+ seeker:["You are the Seeker","Вы — Сикер","Siz — Seeker","Сіз — Seeker"], hider:["You are a Hider","Вы — Хайдер","Siz — Hider","Сіз — Hider"], hiding:["Hiding","Прятки","Yashirinish","Тығылу"],
+ warn:["You left the safe zone! Go back.","Вы покинули безопасную зону! Вернитесь.","Xavfsiz zonadan chiqdingiz! Qayting.","Қауіпсіз аймақтан шықтыңыз! Қайтыңыз."], min:["min","мин","daq","мин"],
+ lang:["Language","Язык","Til","Тіл"], tickets:["My tickets","Мои билеты","Chiptalarim","Билеттерім"], none_yet:["None yet","Пока нет","Hali yo'q","Әзірге жоқ"],
+ org_title:["Organize events","Организация событий","Event tashkil qilish","Іс-шара ұйымдастыру"],
+ org_desc:["Pro: up to 3 free events/month. Pro Plus: up to 5/month, paid too.","Pro: до 3 бесплатных событий в месяц. Pro Plus: до 5 в месяц, в том числе платные.","Pro: oyiga 3 tagacha (tekin). Pro Plus: oyiga 5 tagacha, pullik ham.","Pro: айына 3-ке дейін (тегін). Pro Plus: айына 5-ке дейін, ақылысы да."],
+ sub:["Subscribe","Подписаться","Obuna olish","Жазылу"], new_event:["New event","Новое событие","Yangi event","Жаңа іс-шара"], ev_title:["Title","Название","Nomi","Атауы"],
+ ev_dt:["Date and time","Дата и время","Sana va vaqt","Күні мен уақыты"], ev_km:["Distance (km)","Дистанция (км)","Masofa (km)","Қашықтық (км)"], ev_addr:["Address","Адрес","Manzil","Мекенжай"],
+ ev_price:["Price ({c}, 0 = free)","Цена ({c}, 0 = бесплатно)","Narx ({c}, 0 = bepul)","Бағасы ({c}, 0 = тегін)"],
+ ev_loc:["Location: where you are now (meeting point)","Место: где вы сейчас (точка сбора)","Joylashuv: hozirgi joyingiz (uchrashuv nuqtasi)","Орын: қазіргі тұрған жеріңіз (жиналу орны)"],
+ link:["Link","Ссылка","Link","Сілтеме"], check_code:["Check code","Проверить код","Kod tekshirish","Кодты тексеру"], part_code:["Participant code","Код участника","Ishtirokchi kodi","Қатысушы коды"],
+ check:["Check","Проверить","Tekshirish","Тексеру"], checked:["Checked in: {n}","Отмечен: {n}","Ro'yxatga olindi: {n}","Тіркелді: {n}"],
+ link_copied:["Link copied. Add it as a link sticker to your Instagram story:","Ссылка скопирована. Добавьте её стикером-ссылкой в Instagram Stories:","Link nusxalandi. Instagram storysiga link stikeri sifatida qo'ying:","Сілтеме көшірілді. Instagram story-ге сілтеме стикері ретінде қойыңыз:"],
+ err_name:["Enter your name","Введите имя","Ismni kiriting","Атыңызды енгізіңіз"], err_phone:["Phone: +998XXXXXXXXX or +7XXXXXXXXXX","Телефон: +998XXXXXXXXX или +7XXXXXXXXXX","Telefon: +998XXXXXXXXX yoki +7XXXXXXXXXX","Телефон: +998XXXXXXXXX немесе +7XXXXXXXXXX"],
+ err_geo:["Allow location access","Разрешите доступ к геолокации","Lokatsiyaga ruxsat bering","Геолокацияға рұқсат беріңіз"], err_fill:["Enter title and time","Введите название и время","Nomi va vaqtni kiriting","Атауы мен уақытын енгізіңіз"],
+ err_load:["Could not load profile","Не удалось загрузить профиль","Profilni yuklab bo'lmadi","Профильді жүктеу мүмкін болмады"],
+ tg_only:["Works inside Telegram only","Работает только в Telegram","Faqat Telegram ichida ishlaydi","Тек Telegram ішінде жұмыс істейді"] };
+Object.assign(T, {
+ nav_search:["Search","Поиск","Qidiruv","Іздеу"], copy_id:["tap to copy","нажмите, чтобы скопировать","nusxalash uchun bosing","көшіру үшін басыңыз"], copied:["Copied","Скопировано","Nusxalandi","Көшірілді"],
+ rules_title:["How to play Hide & Run", "Как играть в Hide & Run", "Hide & Run qanday o'ynaladi", "Hide & Run қалай ойналады"],
+ rules_intro:["Real-life hide-and-seek played on the map with GPS. Everyone must stay inside a safe zone.", "Настоящие прятки в реальном мире с картой и GPS. Все играют внутри безопасной зоны.", "Xarita va GPS yordamida haqiqiy hayotdagi yashirinmachoq. Hamma xavfsiz zona ichida o'ynaydi.", "Карта мен GPS арқылы нақты өмірдегі тығылмақ ойыны. Барлығы қауіпсіз аймақ ішінде ойнайды."],
+ r1t:["Lobby", "Лобби", "Lobby", "Лобби"],
+ r1d:["One player creates a lobby and shares its 5-character code. Others tap Join and enter it. The host can start the game once at least 3 players are in.", "Один игрок создаёт лобби и делится кодом из 5 символов. Остальные нажимают «Участвовать» и вводят код. Хост может начать игру, когда собралось минимум 3 игрока.", "Bir o'yinchi lobby yaratib, 5 belgili kodni boshqalarga yuboradi. Qolganlar «Qo'shilish» tugmasini bosib kodni kiritadi. Kamida 3 kishi yig'ilganda host o'yinni boshlaydi.", "Бір ойыншы лобби құрып, 5 таңбалы кодты бөліседі. Қалғандары «Қосылу» батырмасын басып, кодты енгізеді. Кемінде 3 адам жиналғанда хост ойынды бастайды."],
+ r2t:["Roles", "Роли", "Rollar", "Рөлдер"],
+ r2d:["Everyone gets a role. Seekers must find the hiders. Hiders must stay hidden until time runs out.", "Каждому выдаётся роль. Сикеры должны найти хайдеров. Хайдеры должны оставаться незамеченными, пока не истечёт время.", "Hammaga rol beriladi. Seeker'lar hider'larni topishi kerak. Hider'lar vaqt tugaguncha topilmasligi kerak.", "Әркімге рөл беріледі. Seeker-лер hider-лерді табуы керек. Hider-лер уақыт біткенше табылмауы керек."],
+ r3t:["Hiding time", "Время на прятки", "Yashirinish vaqti", "Тығылу уақыты"],
+ r3d:["The game starts with a countdown (1–5 minutes, chosen by the host). Use it to run and hide.", "Игра начинается с обратного отсчёта (1–5 минут, задаёт хост). Используйте его, чтобы убежать и спрятаться.", "O'yin orqaga sanashdan boshlanadi (1–5 daqiqa, hostning tanlovi). Shu vaqtda yuguring va yashiring.", "Ойын кері санаудан басталады (1–5 минут, хост таңдайды). Осы уақытта жүгіріп барып тығылыңыз."],
+ r4t:["The hunt", "Охота", "Qidiruv", "Іздеу"],
+ r4d:["After hiding time, the game timer (10–30 minutes) begins. Seekers search for hiders on foot, using the map.", "После времени на прятки запускается таймер игры (10–30 минут). Сикеры ищут хайдеров пешком, ориентируясь по карте.", "Yashirinish vaqti tugagach o'yin taymeri (10–30 daqiqa) ishga tushadi. Seeker'lar xarita yordamida hider'larni piyoda qidiradi.", "Тығылу уақыты біткен соң ойын таймері (10–30 минут) басталады. Seeker-лер картаға қарап, hider-лерді жаяу іздейді."],
+ r5t:["Safe zone", "Безопасная зона", "Xavfsiz zona", "Қауіпсіз аймақ"],
+ r5d:["Stay inside the circle on the map (100–1500 m radius). If you step outside, you get a warning and other players see you marked as outside the zone.", "Оставайтесь внутри круга на карте (радиус 100–1500 м). Если выйдете за него, вы получите предупреждение, а другие игроки увидят отметку «вне зоны».", "Xaritadagi doira ichida qoling (radiusi 100–1500 m). Tashqariga chiqsangiz ogohlantirish chiqadi va boshqa o'yinchilar sizni «zonadan tashqarida» deb ko'radi.", "Картадағы шеңбердің ішінде болыңыз (радиусы 100–1500 м). Одан шықсаңыз, ескерту шығады, ал басқа ойыншылар сізді «аймақтан тыс» деп көреді."],
+ r6t:["Map reveals", "Подсказки на карте", "Xaritadagi ishora", "Картадағы белгі"],
+ r6d:["Every few minutes a pulsing red area shows roughly where a hider was at that moment. It fades over time, so don't stay in one place.", "Каждые несколько минут пульсирующая красная область показывает, где примерно находился хайдер в этот момент. Со временем она тускнеет, поэтому не стойте на месте.", "Har bir necha daqiqada yonib-o'chuvchi qizil joy hider o'sha paytda taxminan qayerda bo'lganini ko'rsatadi. U vaqt o'tishi bilan so'nadi, shuning uchun joyingizda turib qolmang.", "Бірнеше минут сайын жыпылықтайтын қызыл аймақ hider сол сәтте шамамен қай жерде болғанын көрсетеді. Ол уақыт өте солады, сондықтан бір жерде тұрып қалмаңыз."],
+ r7t:["Stay safe", "Безопасность", "Xavfsizlik", "Қауіпсіздік"],
+ r7d:["Allow location access. Watch for traffic, don't run on roads, and don't enter private property.", "Разрешите доступ к геолокации. Следите за транспортом, не бегайте по проезжей части и не заходите на частную территорию.", "Lokatsiyaga ruxsat bering. Transportga e'tibor bering, yo'l o'rtasida yugurmang va xususiy hududga kirmang.", "Геолокацияға рұқсат беріңіз. Көлікке мұқият болыңыз, жолдың ортасымен жүгірмеңіз және жеке аумаққа кірмеңіз."],
+ find_friends:["Find friends","Найти друзей","Do'stlarni qidirish","Достарды іздеу"], find_ph:["Search by name or ID","Поиск по имени или ID","Ism yoki ID bo'yicha qidirish","Аты немесе ID бойынша іздеу"],
+ find_hint:["Type a name (2+ letters) or a 6-digit ID","Введите имя (от 2 букв) или 6-значный ID","Ism (kamida 2 harf) yoki 6 xonali ID kiriting","Аты (кемінде 2 әріп) немесе 6 таңбалы ID енгізіңіз"], find_none:["No one found","Никого не найдено","Hech kim topilmadi","Ешкім табылмады"],
+ sub:["Buy subscription","Купить подписку","Obuna sotib olish","Жазылым сатып алу"],
+ choose_photo:["Choose photo","Выбрать фото","Rasm tanlash","Фото таңдау"], posting:["Posting…","Публикация…","Yuklanmoqda…","Жүктелуде…"],
+ err_story_empty:["Add km or a photo","Добавьте км или фото","Km yoki rasm qo'shing","Км немесе фото қосыңыз"],
+ loading:["Loading…","Загрузка…","Yuklanmoqda…","Жүктелуде…"], retry:["Retry","Повторить","Qayta urinish","Қайталау"],
+ no_stories:["No stories yet","Историй пока нет","Hozircha storis yo'q","Әзірге story жоқ"], err_stories:["Couldn't load stories","Не удалось загрузить истории","Storislarni yuklab bo'lmadi","Story жүктеу мүмкін болмады"],
+ hl_add:["Add to highlights","В актуальное","Highlightga qo'shish","Highlight-қа қосу"], hl_done:["Added to highlights","Добавлено в актуальное","Highlightga qo'shildi","Highlight-қа қосылды"],
+ highlights:["Highlights","Актуальное","Highlightlar","Highlight-тар"],
+ bio_add:["Add a bio","Добавьте описание","Bio qo'shing","Өзіңіз туралы жазыңыз"], bio_edit:["Edit bio","Изменить bio","Bioni tahrirlash","Bio өзгерту"], save:["Save","Сохранить","Saqlash","Сақтау"],
+ followers:["Followers","Подписчики","Kuzatuvchilar","Бақылаушылар"], following:["Following","Подписки","Kuzatilayotgan","Бақылауда"],
+ follow:["Follow","Подписаться","Kuzatish","Бақылау"], following_b:["Following","Вы подписаны","Kuzatilmoqda","Бақыланады"],
+ promo_title:["Promo code","Промокод","Promo-kod","Промокод"], promo_desc:["Enter a promo code to activate Premium Plus.","Введите промокод, чтобы активировать Premium Plus.","Premium Plus ni faollashtirish uchun promo-kodni kiriting.","Premium Plus қосу үшін промокод енгізіңіз."],
+ promo_code:["Code","Код","Kod","Код"], promo_apply:["Activate","Активировать","Faollashtirish","Іске қосу"], promo_empty:["Enter a code","Введите код","Kodni kiriting","Кодты енгізіңіз"],
+ promo_ok:["Premium Plus is active until {d}","Premium Plus активен до {d}","Premium Plus {d} gacha faol","Premium Plus {d} дейін белсенді"],
+ plus_until:["Premium Plus until {d}","Premium Plus до {d}","Premium Plus {d} gacha","Premium Plus {d} дейін"],
+ customize:["Customize","Оформление","Bezash","Безендіру"], theme:["Profile theme","Тема профиля","Profil rangi","Профиль түсі"], ring:["Story ring","Кольцо истории","Storis halqasi","Story сақинасы"], marker:["Hide & Run marker","Маркер Hide & Run","Hide & Run belgisi","Hide & Run белгісі"],
+ e_story_limit:["Story limit reached (Premium Plus: up to 10 active)","Лимит историй исчерпан (Premium Plus: до 10 активных)","Storis limiti tugadi (Premium Plus: 10 tagacha faol)","Story лимиті таусылды (Premium Plus: 10 белсендіге дейін)"],
+ e_bad_image:["Use a JPG, PNG or WebP image","Нужен JPG, PNG или WebP","JPG, PNG yoki WebP rasm tanlang","JPG, PNG немесе WebP таңдаңыз"], e_img_big:["Image is too large","Изображение слишком большое","Rasm juda katta","Сурет тым үлкен"],
+ e_bad_km:["Enter a valid distance (0–500 km)","Введите корректную дистанцию (0–500 км)","To'g'ri masofa kiriting (0–500 km)","Дұрыс қашықтық енгізіңіз (0–500 км)"],
+ e_invalid_code:["Invalid or expired code","Неверный или истёкший код","Kod noto'g'ri yoki muddati tugagan","Код қате немесе мерзімі өткен"], e_already_used:["You already used this code","Вы уже использовали этот код","Bu kodni allaqachon ishlatgansiz","Бұл кодты бұрын қолдандыңыз"],
+ e_bio_long:["Bio is up to 160 characters","Bio до 160 символов","Bio 160 belgigacha","Bio 160 таңбаға дейін"], e_plus_required:["Premium Plus required","Нужен Premium Plus","Premium Plus kerak","Premium Plus қажет"],
+ e_not_found:["Not found","Не найдено","Topilmadi","Табылмады"], e_server_error:["Server error, try again","Ошибка сервера, попробуйте ещё раз","Server xatosi, qayta urinib ko'ring","Сервер қатесі, қайталап көріңіз"] });
+const LI = { en: 0, ru: 1, uz: 2, kk: 3 }, LOC = { en: "en-GB", ru: "ru-RU", uz: "uz-UZ", kk: "kk-KZ" };
+let lang = localStorage.getItem(LANG_KEY);
+const t = (k, v = {}) => { let s = T[k]?.[LI[lang || "en"]] || k; for (const x in v) s = s.replace("{" + x + "}", v[x]); return s; };
+const alertX = (m) => (tg?.showAlert ? tg.showAlert(m) : alert(m));
+// currency follows the city's country: Uzbekistan → so'm, Kazakhstan → ₸
+const money = (p, c) => { const n = Number(p).toLocaleString("ru-RU"); return KZ.has(c) ? `${n} ₸` : `${n} ${{ en: "UZS", ru: "сум", uz: "so'm", kk: "сум" }[lang || "en"]}`; };
+const curSym = (c) => (KZ.has(c) ? "₸" : { en: "UZS", ru: "сум", uz: "so'm", kk: "сум" }[lang || "en"]);
+
+// ---------- logo (from the brand mark)
+const logo = (s) => `<svg width="${s}" height="${s * 1.12}" viewBox="560 545 750 840"><path fill="#fff" d="M591 1355V930C591 800 670 700 803 700C890 700 960 750 992 833L1282 680V929L1030 1051V1134H1282V1355H877V990C877 955 850 926 813 926C775 926 748 955 748 990V1355Z"/><circle cx="1022" cy="655" r="81" fill="#fff"/></svg>`;
+$("#hLogo").innerHTML = logo(20); $("#bigLogo").innerHTML = logo(60);
+
+// ---------- icons
+const I = { home: "<path d='M3 11l9-8 9 8M5 10v10h14V10'/>", target: "<circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='4'/>", user: "<circle cx='12' cy='8' r='4'/><path d='M4 21c0-4 4-7 8-7s8 3 8 7'/>",
+ pin: "<path d='M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z'/><circle cx='12' cy='10' r='2.5'/>", clock: "<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>", plus: "<path d='M12 5v14M5 12h14'/>",
+ route: "<circle cx='6' cy='18' r='2'/><circle cx='18' cy='6' r='2'/><path d='M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6'/>", ticket: "<path d='M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z'/>",
+ camera: "<path d='M4 8h3l2-3h6l2 3h3v11H4z'/><circle cx='12' cy='13' r='3.5'/>", share: "<circle cx='6' cy='12' r='2.5'/><circle cx='18' cy='6' r='2.5'/><circle cx='18' cy='18' r='2.5'/><path d='M8.2 11l7.6-4M8.2 13l7.6 4'/>",
+ search: "<circle cx='11' cy='11' r='6'/><path d='M16 16l5 5'/>", run: "<circle cx='14' cy='4' r='2'/><path d='M8 21l3-6 3 2v5M11 15l-1-5 4-2 3 3h3M10 10l-3 2'/>", warn: "<path d='M12 3l10 18H2z'/><path d='M12 10v5M12 18v.5'/>",
+ cal: "<rect x='4' y='5' width='16' height='15' rx='2'/><path d='M4 10h16M9 3v4M15 3v4'/>", phone: "<rect x='7' y='2' width='10' height='20' rx='2'/><path d='M11 18h2'/>", key: "<circle cx='8' cy='15' r='4'/><path d='M11 12l9-9M16 7l3 3'/>",
+ check: "<path d='M5 13l4 4 10-10'/>", arrow: "<path d='M12 19V5M6 11l6-6 6 6'/>" };
+const ic = (n, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+const icons = (r = document) => r.querySelectorAll("[data-ic]").forEach((e) => (e.innerHTML = ic(e.dataset.ic, +e.dataset.s || 18)));
+
+// ---------- 2D characters for profile pictures
+const AV = {
+ fox: ["#E3171E", "<path d='M10 34L14 8l16 14zM54 34L50 8 34 22z' fill='#fff'/><path d='M10 34q22-16 44 0v4q-8 20-22 20T10 38z' fill='#fff'/><circle cx='24' cy='38' r='3.5' fill='#24272e'/><circle cx='40' cy='38' r='3.5' fill='#24272e'/><path d='M28 47h8l-4 5z' fill='#24272e'/>"],
+ cat: ["#4b505c", "<path d='M12 36V12l16 10zM52 36V12L36 22z' fill='#fff'/><ellipse cx='32' cy='40' rx='21' ry='17' fill='#fff'/><circle cx='24' cy='38' r='3' fill='#24272e'/><circle cx='40' cy='38' r='3' fill='#24272e'/><path d='M29 45q3 3 6 0M10 42h9M45 42h9' stroke='#E3171E' stroke-width='2' fill='none' stroke-linecap='round'/>"],
+ bear: ["#fff", "<circle cx='15' cy='18' r='8' fill='#E3171E'/><circle cx='49' cy='18' r='8' fill='#E3171E'/><circle cx='32' cy='36' r='21' fill='#E3171E'/><ellipse cx='32' cy='43' rx='9' ry='7' fill='#fff'/><circle cx='24' cy='32' r='3' fill='#fff'/><circle cx='40' cy='32' r='3' fill='#fff'/><circle cx='32' cy='41' r='2.5' fill='#24272e'/>"],
+ bunny: ["#3a3e49", "<rect x='19' y='4' width='9' height='28' rx='4.5' fill='#fff'/><rect x='36' y='4' width='9' height='28' rx='4.5' fill='#fff'/><circle cx='32' cy='42' r='18' fill='#fff'/><circle cx='25' cy='40' r='3' fill='#24272e'/><circle cx='39' cy='40' r='3' fill='#24272e'/><path d='M29 48q3 3 6 0' stroke='#E3171E' stroke-width='2.5' fill='none' stroke-linecap='round'/>"],
+ robot: ["#E3171E", "<path d='M32 6v8' stroke='#fff' stroke-width='3'/><circle cx='32' cy='6' r='3' fill='#fff'/><rect x='12' y='14' width='40' height='36' rx='8' fill='#fff'/><circle cx='24' cy='30' r='5' fill='#E3171E'/><circle cx='40' cy='30' r='5' fill='#E3171E'/><rect x='23' y='40' width='18' height='4' rx='2' fill='#24272e'/>"],
+ alien: ["#5a5f6c", "<ellipse cx='32' cy='34' rx='20' ry='24' fill='#fff'/><ellipse cx='23' cy='32' rx='6' ry='9' fill='#24272e' transform='rotate(-20 23 32)'/><ellipse cx='41' cy='32' rx='6' ry='9' fill='#24272e' transform='rotate(20 41 32)'/><path d='M27 48h10' stroke='#E3171E' stroke-width='3' stroke-linecap='round'/>"],
+ panda: ["#E3171E", "<circle cx='14' cy='16' r='8' fill='#24272e'/><circle cx='50' cy='16' r='8' fill='#24272e'/><circle cx='32' cy='36' r='21' fill='#fff'/><ellipse cx='23' cy='33' rx='5' ry='7' fill='#24272e'/><ellipse cx='41' cy='33' rx='5' ry='7' fill='#24272e'/><circle cx='23' cy='33' r='1.8' fill='#fff'/><circle cx='41' cy='33' r='1.8' fill='#fff'/><ellipse cx='32' cy='44' rx='3.5' ry='2.5' fill='#24272e'/>"],
+ runner: ["#fff", "<circle cx='32' cy='36' r='20' fill='#f3d2b5'/><rect x='12' y='24' width='40' height='7' fill='#E3171E'/><circle cx='24' cy='38' r='2.5' fill='#24272e'/><circle cx='40' cy='38' r='2.5' fill='#24272e'/><path d='M24 47q8 7 16 0' stroke='#24272e' stroke-width='2.5' fill='none' stroke-linecap='round'/>"] };
+const avSvg = (k) => `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="${AV[k][0]}"/>${AV[k][1]}</svg>`;
+function avatar(u) {
+  const p = u?.photo_url; if (p?.startsWith("av:") && AV[p.slice(3)]) return `<div class="av">${avSvg(p.slice(3))}</div>`;
+  return p ? `<div class="av" style="background-image:url('${esc(p)}')"></div>` : `<div class="av">${esc((u?.first_name || u?.full_name || "?")[0])}</div>`;
+}
+const avGrid = () => Object.keys(AV).map((k) => `<button onclick="pickAv('${k}')"><div class="av">${avSvg(k)}</div></button>`).join("") + `<button onclick="$('#fFile').click()"><div class="av">${ic("camera", 22)}</div></button>`;
+
+// ---------- Premium Plus helpers
+Object.assign(I, { star: "<path d='M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'/>", flame: "<path d='M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z'/>", bolt: "<path d='M13 2L4 14h7l-1 8 9-12h-7z'/>", crown: "<path d='M3 8l4 4 5-7 5 7 4-4-2 11H5z'/>", edit: "<path d='M4 20h4L19 9l-4-4L4 16zM14 6l4 4'/>", lock: "<rect x='5' y='11' width='14' height='9' rx='2'/><path d='M8 11V8a4 4 0 0 1 8 0v3'/>" });
+const THEMES = { crimson: "linear-gradient(135deg,#E3171E,#6b0a0e)", ocean: "linear-gradient(135deg,#0ea5e9,#1e3a8a)", sunset: "linear-gradient(135deg,#f97316,#9d174d)", forest: "linear-gradient(135deg,#16a34a,#14532d)", violet: "linear-gradient(135deg,#a855f7,#3b0764)", gold: "linear-gradient(135deg,#ca8a04,#713f12)" };
+const RINGS = ["gold", "neon", "fire", "rainbow"], MARKERS = { star: "#facc15", flame: "#f97316", bolt: "#22d3ee", crown: "#c084fc" };
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const isPlus = (u) => (!u ? false : u.premium_plus_until ? new Date(u.premium_plus_until) > Date.now() : !!u.plus);
+const ringCls = (u) => (isPlus(u) && RINGS.includes(u.story_ring_style) ? " rs-" + u.story_ring_style : "");
+const themeBg = (u) => (isPlus(u) && own(THEMES, u.profile_theme) ? THEMES[u.profile_theme] : "");
+const mkKey = (m) => (own(MARKERS, m) ? m : "");
+const errMsg = (m) => (T["e_" + m] ? t("e_" + m) : m);
+const dFmt = (d) => new Date(d).toLocaleDateString(LOC[lang || "en"], { day: "numeric", month: "short", year: "numeric" });
+
+// ---------- MapView (MapLibre wrapper)
+class MapView {
+  constructor(el, { center = [69.28, 41.31], zoom = 13, style = MAP_STYLE } = {}) {
+    this.m = new maplibregl.Map({ container: el, style, center, zoom, attributionControl: { compact: true } }); this.mk = {}; this.dead = false; this.ready = new Promise((r) => this.m.on("load", r));
+  }
+  static circlePoly(lng, lat, r, n = 64) { const c = []; for (let i = 0; i <= n; i++) { const a = (i / n) * 2 * Math.PI; c.push([lng + (r * Math.cos(a)) / (111320 * Math.cos((lat * Math.PI) / 180)), lat + (r * Math.sin(a)) / 110540]); } return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [c] } }; }
+  async src(id, data, layers) { await this.ready; if (this.dead) return; const s = this.m.getSource(id); if (s) return s.setData(data); this.m.addSource(id, { type: "geojson", data }); layers.forEach((l) => this.m.addLayer({ ...l, source: id })); }
+  line(id, coords, color = "#E3171E", w = 5) { const lay = { "line-cap": "round", "line-join": "round" }; return this.src(id, { type: "Feature", geometry: { type: "LineString", coordinates: coords } }, [{ id: id + "-o", type: "line", layout: lay, paint: { "line-color": "#fff", "line-width": w + 4 } }, { id, type: "line", layout: lay, paint: { "line-color": color, "line-width": w } }]); }
+  circle(id, [lng, lat], r, { fill = "#E3171E", fo = 0.12, line = "#fff", lw = 2.5, dash } = {}) { return this.src(id, MapView.circlePoly(lng, lat, r), [{ id: id + "-f", type: "fill", paint: { "fill-color": fill, "fill-opacity": fo } }, { id, type: "line", paint: { "line-color": line, "line-width": lw, ...(dash ? { "line-dasharray": dash } : {}) } }]); }
+  pin(id, ll, html, cls = "") { if (this.dead) return; if (this.mk[id]) return this.mk[id].setLngLat(ll); const el = document.createElement("div"); el.className = "mk " + cls; el.innerHTML = html; this.mk[id] = new maplibregl.Marker({ element: el }).setLngLat(ll).addTo(this.m); }
+  unpin(id) { this.mk[id]?.remove(); delete this.mk[id]; }
+  async fit(coords, pad = 45) { await this.ready; if (this.dead) return; if (coords.length < 2) return this.m.jumpTo({ center: coords[0], zoom: 15 }); this.m.fitBounds(coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0])), { padding: pad, animate: false }); }
+  fitCircle(c, r) { const p = MapView.circlePoly(c[0], c[1], r).geometry.coordinates[0]; this.fit([p[0], p[16], p[32], p[48]], 30); }
+  remove() { if (this.dead) return; this.dead = true; this.m.remove(); }
+}
+const hav = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin(((c - a) * r) / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(((d - b) * r) / 2) ** 2; return 2 * 6371000 * Math.asin(Math.sqrt(x)); };
+
+// ---------- api (demo data outside Telegram)
+let me = JSON.parse(localStorage.getItem(ME_KEY) || "null"), city = localStorage.getItem(CITY_KEY) || "Almaty", events = [], mv = null, photo = null, avCtx = "onb";
+const demoEv = [{ id: "d1", title: "Sunrise 5K — Kok-Tobe", city: "Almaty", starts_at: Date.now() + 1728e5, price: 0, distance_km: 5, participants: 12, avatars: ["av:fox", "av:cat"], organizer: "Almaty Runners", address: "Kok-Tobe, lower station", start_lat: 43.23, start_lng: 76.971, route: [[43.23,76.971],[43.234,76.976],[43.238,76.973],[43.235,76.968],[43.23,76.971]] },
+ { id: "d2", title: "Night Run Esentai", city: "Almaty", starts_at: Date.now() + 3456e5, price: 1500, distance_km: 7, participants: 27, avatars: ["av:bear"], organizer: "Night Crew", address: "Esentai Mall", start_lat: 43.218, start_lng: 76.928, route: [[43.218,76.928],[43.222,76.934],[43.228,76.938],[43.234,76.944],[43.24,76.95]] },
+ { id: "d3", title: "Anhor Morning Run", city: "Tashkent", starts_at: Date.now() + 864e5, price: 30000, distance_km: 7, participants: 9, avatars: [], organizer: "Toshkent Runners", address: "Anhor", start_lat: 41.311, start_lng: 69.279, route: [] }];
+const demoMe = { public_id: "482913", bio: "", profile_theme: "ocean", story_ring_style: "gold", hide_run_marker: "star" }; let demoFollowing = false;
+function demoApi(p, m, b) {
+  if (p === "/api/profile") { demoMe.bio = b.bio; return {}; }
+  if (p === "/api/profile/style") { Object.assign(demoMe, b); return {}; }
+  if (p === "/api/promo/redeem") { if (String(b.code).trim().toUpperCase() !== "DEMO") throw new Error("invalid_code"); return { ok: true, premium_plus_until: new Date(Date.now() + 30 * 864e5).toISOString() }; }
+  if (p.startsWith("/api/users/search")) { const q = decodeURIComponent(p.split("q=")[1] || "").toLowerCase(); return [{ id: "u2", public_id: "731905", full_name: "Ali Rakhimov", photo_url: "av:runner", city: "Almaty", plus: true, story_ring_style: "rainbow", is_following: demoFollowing }, { id: "u3", public_id: "258410", full_name: "Aigerim S.", photo_url: "av:cat", city: "Astana", is_following: false }, { id: "u4", public_id: "604173", full_name: "Dilshod", photo_url: "av:bear", city: "Tashkent", is_following: false }].filter((u) => u.full_name.toLowerCase().includes(q) || u.public_id === q.replace(/^#/, "")); }
+  if (p.startsWith("/api/users/")) return { user: { id: "u2", public_id: "731905", first_name: "Ali", full_name: "Ali R.", photo_url: "av:runner", city: "Almaty", bio: "Run. Eat. Repeat.", plus: true, profile_theme: "sunset", story_ring_style: "rainbow" }, followers: 120 + (demoFollowing ? 1 : 0), following: 40, is_following: demoFollowing, is_self: false, highlights: [{ id: "h1", km: 10, caption: "Half marathon", image_url: null }] };
+  if (p === "/api/follow") { demoFollowing = !!b.follow; return { is_following: demoFollowing, followers: 120 + (demoFollowing ? 1 : 0), following: 40 }; }
+  if (p === "/api/highlights") return {};
+}
+async function api(p, method = "GET", body) {
+  if (DEMO) { const x = demoApi(p, method, body); if (x !== undefined) return x; if (p.startsWith("/api/events?")) return demoEv.filter((e) => p.includes(e.city)); if (p.startsWith("/api/events/join")) return { ticket_code: "K7M2QX", event: demoEv[0] }; if (p.startsWith("/api/stories")) return method === "GET" ? [{ id: "s1", user_id: "u2", users: { id: "u2", first_name: "Ali", photo_url: "av:runner", plus: true, story_ring_style: "rainbow" }, km: 5.2, caption: "Morning run!" }] : {}; if (p === "/api/me") return { user: { plan: "premium_plus", is_premium_plus: true, premium_plus_until: new Date(Date.now() + 30 * 864e5).toISOString(), ...demoMe }, is_premium_plus: true, events: [], games: 0, km: 0, followers: 12, following: 5, highlights: [] }; if (p === "/api/events/mine") return []; if (p.startsWith("/api/auth")) return { ...body }; throw new Error("Demo"); }
+  const r = await fetch(API + p, { method, headers: { "Content-Type": "application/json", "X-Init-Data": tg.initData }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || "Error"); return j;
+}
+
+// ---------- navigation / modal
+document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => show(b.dataset.t)));
+function show(s) {
+  document.querySelectorAll("section").forEach((x) => x.classList.toggle("on", x.id === s));
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === s));
+  $("nav").style.display = ["onb", "langScr"].includes(s) ? "none" : "flex"; haptic();
+  if (s === "game" && G) setTimeout(() => G && !G.mv.dead && G.mv.m.resize(), 50); if (s === "profile") loadProfile(); if (s === "search") fqInit();
+}
+const openM = (h) => { $("#sheet").innerHTML = h; icons($("#sheet")); $("#modal").classList.add("on"); };
+const closeM = () => { $("#modal").classList.remove("on"); mv?.remove(); mv = null; clearTimeout(window._st); };
+const opts = (sel, v) => (sel.innerHTML = CITIES.map((c) => `<option ${c === v ? "selected" : ""}>${c}</option>`).join(""));
+
+// ---------- language
+function applyLang() {
+  document.documentElement.lang = lang || "en"; document.querySelectorAll("[data-i]").forEach((e) => (e.textContent = t(e.dataset.i))); $("#pLang").value = lang || "en";
+  if (me) { renderEvents(); if ($("#profile").classList.contains("on")) loadProfile(); loadStories(); }
+}
+function setLang(l) { const first = !lang; lang = l; localStorage.setItem(LANG_KEY, l); applyLang(); if (first) me ? start() : show("onb"); }
+
+// ---------- onboarding
+opts($("#fCity"), city); opts($("#pCity"), city); $("#onbGrid").innerHTML = avGrid();
+$("#fFull").value = [tgu.first_name, tgu.last_name].filter(Boolean).join(" "); photo = tgu.photo_url || "av:fox";
+const setPrev = () => ($("#onbAv").innerHTML = avatar({ photo_url: photo, first_name: tgu.first_name }));
+setPrev();
+function pickAv(k) { photo = "av:" + k; haptic(); avCtx === "profile" ? saveAv() : setPrev(); }
+$("#fFile").onchange = (e) => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 160; const x = c.getContext("2d"), s = Math.min(im.width, im.height); x.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 160, 160); photo = c.toDataURL("image/jpeg", 0.8); avCtx === "profile" ? saveAv() : setPrev(); }; im.src = URL.createObjectURL(f); };
+function getContact() { if (!tg?.requestContact) return alertX(t("tg_only")); tg.requestContact((ok, res) => { const ph = res?.responseUnsafe?.contact?.phone_number || res?.contact?.phone_number; if (ok && ph) $("#fPhone").value = "+" + ph.replace("+", ""); }); }
+async function register() {
+  const phone = $("#fPhone").value.replace(/[\s()-]/g, ""), full_name = $("#fFull").value.trim();
+  if (!full_name) return alertX(t("err_name")); if (!/^\+(998\d{9}|7\d{10})$/.test(phone)) return alertX(t("err_phone"));
+  const d = { full_name, phone, city: $("#fCity").value, photo_url: photo };
+  try { me = DEMO ? { ...d, first_name: tgu.first_name } : await api("/api/auth/register", "POST", d); } catch (e) { return alertX(e.message); }
+  city = d.city; localStorage.setItem(ME_KEY, JSON.stringify(me)); localStorage.setItem(CITY_KEY, city); start();
+}
+function setCity(c) { city = c; localStorage.setItem(CITY_KEY, c); $("#cityPill").textContent = c; loadEvents(); }
+const avSheet = () => { avCtx = "profile"; openM(`<h3 style="margin-bottom:12px">${t("choose_av")}</h3><div class="avgrid" style="flex-wrap:wrap;overflow:visible">${avGrid()}</div>`); };
+async function saveAv() { me.photo_url = photo; localStorage.setItem(ME_KEY, JSON.stringify(me)); avCtx = "onb"; try { await api("/api/auth/register", "POST", { full_name: me.full_name, phone: me.phone, city: me.city || city, photo_url: photo }); } catch (e) { alertX(e.message); } closeM(); loadProfile(); }
+
+// ---------- stories
+async function loadStories() {
+  const box = $("#stories"), add = `<div class="st" onclick="addStory()"><div class="ring add">${ic("plus", 24)}</div>Story</div>`;
+  box.innerHTML = add + [1, 2, 3, 4].map(() => `<div class="st"><div class="ring sk"></div>&nbsp;</div>`).join("");
+  let l; try { l = await api("/api/stories"); } catch { box.innerHTML = add + `<p class="mut" style="align-self:center;white-space:nowrap" onclick="loadStories()">${ic("warn", 14)}${t("err_stories")} · <u>${t("retry")}</u></p>`; return; }
+  window._stories = l;
+  box.innerHTML = add + (l.length ? l.map((s, i) => `<div class="st" onclick="viewStory(_stories,${i})"><div class="ring${ringCls(s.users)}">${avatar(s.users)}</div>${esc(s.users?.first_name)}</div>`).join("") : `<p class="mut" style="align-self:center;white-space:nowrap">${t("no_stories")}</p>`);
+}
+function viewStory(l, i) {
+  const s = l[i]; if (!s) return closeM();
+  const u = s.users, uid = u?.id || s.user_id, mine = me && uid && uid === me.id;
+  const body = s.image_url
+    ? `<div class="card" style="padding:0;overflow:hidden;margin:0"><img src="${esc(s.image_url)}" alt="" style="width:100%;max-height:58vh;object-fit:cover;display:block"><div style="padding:12px 14px">${+s.km ? `<b>${esc(s.km)} km</b>` : ""}<p style="margin-top:4px">${esc(s.caption)}</p></div></div>`
+    : `<div class="card" style="background:var(--r);text-align:center;padding:40px 16px"><div class="code" style="letter-spacing:0">${esc(s.km)} km</div><p style="margin-top:12px;font-size:17px">${esc(s.caption)}</p></div>`;
+  openM(`<div class="bar"><i id="pb"></i></div><div class="row" style="margin-bottom:14px;justify-content:flex-start;gap:10px" ${uid ? `onclick="openUser('${esc(uid)}')"` : ""}><div style="width:40px;height:40px"><div class="ring${ringCls(u)}" style="width:40px;height:40px;padding:2px;margin:0;border-width:2px">${avatar(u)}</div></div><b style="flex:1">${esc(u?.full_name || u?.first_name)}</b></div>${body}${mine && s.id ? `<button class="btn g s" style="margin:12px auto 0" onclick="addHl('${esc(s.id)}')">${ic("star")}${t("hl_add")}</button>` : ""}`);
+  requestAnimationFrame(() => ($("#pb").style.width = "100%")); clearTimeout(window._st); window._st = setTimeout(() => viewStory(l, i + 1), 5000);
+}
+async function addHl(id) { clearTimeout(window._st); try { await api("/api/highlights", "POST", { story_id: id }); haptic("medium"); alertX(t("hl_done")); } catch (e) { alertX(errMsg(e.message)); } }
+const hlHtml = (list, key) => (list.length ? `<h3 style="font-size:15px;margin:14px 0 6px">${t("highlights")}</h3><div class="stories">${list.map((h, i) => `<div class="hl" onclick="viewStory(${key},${i})"><i style="${h.image_url ? `background-image:url('${esc(h.image_url)}')` : ""}">${h.image_url ? "" : esc(h.km) + "km"}</i>${esc(String(h.title || h.caption || "").slice(0, 10))}</div>`).join("")}</div>` : "");
+
+// image: validate type/size, downscale to max 1080px and re-encode as JPEG (≈ <1.4 MB)
+const compressImg = (file, max = 1080) => new Promise((res, rej) => {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return rej(new Error(t("e_bad_image")));
+  if (file.size > 15 * 1024 * 1024) return rej(new Error(t("e_img_big")));
+  const im = new Image(), url = URL.createObjectURL(file);
+  im.onload = () => {
+    URL.revokeObjectURL(url); const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    let q = 0.82, d = c.toDataURL("image/jpeg", q); while (d.length > 1.4e6 && q > 0.4) { q -= 0.1; d = c.toDataURL("image/jpeg", q); }
+    d.length > 1.9e6 ? rej(new Error(t("e_img_big"))) : res(d);
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); rej(new Error(t("e_bad_image"))); }; im.src = url;
+});
+let stImg = null;
+const addStory = () => { stImg = null; openM(`<h3>${t("new_story")}</h3><input id="stFile" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="onStoryFile(this)"><button class="btn g" style="margin:10px 0" onclick="$('#stFile').click()">${ic("camera")}<span id="stLbl">${t("choose_photo")}</span></button><img id="stPrev" alt="" style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin:0 0 10px"><label>${t("km_today")}</label><input id="stKm" type="number" step="0.1" min="0" max="500" inputmode="decimal"><label>${t("caption")}</label><input id="stCap" maxlength="140"><button class="btn" id="stBtn" onclick="postStory()">${t("share")}</button>`); };
+async function onStoryFile(el) {
+  const f = el.files[0]; el.value = ""; if (!f) return; const lb = $("#stLbl"); if (lb) lb.textContent = t("loading");
+  try { stImg = await compressImg(f); const pv = $("#stPrev"); if (pv) { pv.src = stImg; pv.style.display = "block"; } } catch (e) { stImg = null; const pv = $("#stPrev"); if (pv) pv.style.display = "none"; alertX(e.message); }
+  const lb2 = $("#stLbl"); if (lb2) lb2.textContent = t("choose_photo");
+}
+async function postStory() {
+  const km = $("#stKm").value, cap = $("#stCap").value.trim(); if (!km && !stImg) return alertX(t("err_story_empty"));
+  const b = $("#stBtn"); b.disabled = true; b.textContent = t("posting");
+  try { await api("/api/stories", "POST", { km, caption: cap, image: stImg }); stImg = null; closeM(); loadStories(); haptic("medium"); }
+  catch (e) { alertX(errMsg(e.message)); if (b.isConnected) { b.disabled = false; b.textContent = t("share"); } }
+}
+
+// ---------- find friends (search by name)
+let _fqT, _fqN = 0, _fq = [];
+const fqMsg = (h) => `<p class="mut" style="padding:18px 0;justify-content:center;color:#fff">${h}</p>`;
+function fqInit() {
+  const i = $("#fqIn"); i.placeholder = t("find_ph"); if (!i.value.trim()) $("#fqRes").innerHTML = fqMsg(t("find_hint")); else findRun(i.value.trim());
+  setTimeout(() => $("#search.on #fqIn")?.focus(), 120);
+}
+function findDebounce(v) { clearTimeout(_fqT); _fqT = setTimeout(() => findRun(v.trim()), 350); }
+async function findRun(q) {
+  const box = $("#fqRes"); if (!box) return; const n = ++_fqN;
+  if ([...q].length < 2) { box.innerHTML = fqMsg(t("find_hint")); return; }
+  box.innerHTML = fqMsg(t("loading"));
+  try {
+    const l = await api("/api/users/search?q=" + encodeURIComponent(q)); if (n !== _fqN || !$("#fqRes")) return; _fq = l;
+    $("#fqRes").innerHTML = l.length ? l.map((u, i) => `<div class="card row" style="margin:8px 0" onclick="openUser('${esc(u.id)}')"><div class="row" style="gap:10px;justify-content:flex-start;min-width:0"><div style="width:44px;height:44px;flex:none"><div class="ring${ringCls(u)}" style="width:44px;height:44px;padding:2px;margin:0;border-width:2px">${avatar(u)}</div></div><div style="min-width:0"><b>${esc(u.full_name || u.first_name)}</b><p class="mut">${u.public_id ? `ID ${esc(u.public_id)}` : ""}${u.public_id && u.city ? " · " : ""}${esc(u.city || "")}</p></div></div><button class="btn s ${u.is_following ? "g" : ""}" onclick="event.stopPropagation();quickFollow(${i},this)">${u.is_following ? t("following_b") : t("follow")}</button></div>`).join("") : fqMsg(t("find_none"));
+  } catch (e) { if (n === _fqN && $("#fqRes")) $("#fqRes").innerHTML = fqMsg(ic("warn", 14) + t("err_load")) + `<button class="btn g" onclick="findRun($('#fqIn').value.trim())">${t("retry")}</button>`; }
+}
+async function quickFollow(i, b) {
+  const u = _fq[i]; if (!u || b.disabled) return; b.disabled = true; const want = !u.is_following;
+  try { const r = await api("/api/follow", "POST", { user_id: u.id, follow: want }); u.is_following = r.is_following ?? want; b.textContent = u.is_following ? t("following_b") : t("follow"); b.classList.toggle("g", u.is_following); haptic(); }
+  catch (e) { alertX(errMsg(e.message)); }
+  b.disabled = false;
+}
+
+// ---------- other user's profile + follow
+async function openUser(id) {
+  clearTimeout(window._st); if (me && id === me.id) { closeM(); return show("profile"); }
+  openM(`<p class="mut" style="padding:30px 0;justify-content:center">${t("loading")}</p>`);
+  try { window._vu = await api("/api/users/" + encodeURIComponent(id)); renderUser(); }
+  catch (e) { openM(`<p class="mut" style="padding:20px 0;color:#fff;justify-content:center">${ic("warn", 14)}${t("err_load")}</p><button class="btn g" onclick="openUser('${esc(id)}')">${t("retry")}</button>`); }
+}
+function renderUser() {
+  const d = _vu, u = d.user, bg = themeBg(u); window._vh = (d.highlights || []).map((h) => ({ ...h, users: u, user_id: u.id }));
+  $("#sheet").innerHTML = `<div class="card" style="text-align:center;margin-top:0;${bg ? "background:" + bg : ""}"><div class="avp" style="margin-bottom:8px"><div class="ring${ringCls(u)}">${avatar(u)}</div></div><h3>${esc(u.full_name || u.first_name)}</h3><p class="mut" style="justify-content:center">${ic("pin", 14)}${esc(u.city || "")}</p>${u.public_id ? `<p class="mut" style="justify-content:center;margin-top:4px">ID <b style="color:#fff;margin-left:4px">${esc(u.public_id)}</b></p>` : ""}${isPlus(u) ? `<span class="badge paid" style="display:inline-block;margin-top:8px">Premium Plus</span>` : ""}${u.bio ? `<p style="margin-top:10px;word-break:break-word">${esc(u.bio)}</p>` : ""}<div class="cnt"><div><b>${+d.followers || 0}</b><span>${t("followers")}</span></div><div><b>${+d.following || 0}</b><span>${t("following")}</span></div></div></div>${d.is_self ? "" : `<button class="btn ${d.is_following ? "g" : ""}" id="flBtn" onclick="toggleFollow()">${d.is_following ? t("following_b") : t("follow")}</button>`}${hlHtml(_vh, "_vh")}`;
+}
+async function toggleFollow() {
+  const d = _vu, b = $("#flBtn"); if (!b || b.disabled) return; b.disabled = true; const want = !d.is_following;
+  try { const r = await api("/api/follow", "POST", { user_id: d.user.id, follow: want }); d.is_following = r.is_following ?? want; if (r.followers != null) d.followers = r.followers; haptic(); renderUser(); }
+  catch (e) { alertX(errMsg(e.message)); b.disabled = false; }
+}
+
+// ---------- bio, promo code, Premium Plus styling
+const bioSheet = () => openM(`<h3>${t("bio_edit")}</h3><textarea id="bioIn" maxlength="160" placeholder="${t("bio_add")}" oninput="$('#bioN').textContent=[...this.value].length+'/160'">${esc(me?.bio || "")}</textarea><p class="mut" id="bioN" style="justify-content:flex-end;margin-bottom:10px">${[...(me?.bio || "")].length}/160</p><button class="btn" id="bioBtn" onclick="saveBio()">${t("save")}</button>`);
+async function saveBio() {
+  const bio = $("#bioIn").value.trim(), b = $("#bioBtn"); if ([...bio].length > 160) return alertX(t("e_bio_long")); b.disabled = true;
+  try { await api("/api/profile", "POST", { bio }); me.bio = bio; localStorage.setItem(ME_KEY, JSON.stringify(me)); closeM(); loadProfile(); haptic("medium"); }
+  catch (e) { alertX(errMsg(e.message)); b.disabled = false; }
+}
+const promoSheet = () => openM(`<h3>${t("promo_title")}</h3><p class="mut" style="margin:6px 0 12px;display:block">${t("promo_desc")}</p><label>${t("promo_code")}</label><input id="pcIn" maxlength="32" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;text-align:center;font:900 20px Unbounded"><p class="mut" id="pcMsg" style="min-height:18px;margin-bottom:8px;color:#fff"></p><button class="btn" id="pcBtn" onclick="redeemPromo()">${t("promo_apply")}</button>`);
+async function redeemPromo() {
+  const code = $("#pcIn").value.trim(), msg = $("#pcMsg"), b = $("#pcBtn"); if (!code) return (msg.textContent = t("promo_empty"));
+  b.disabled = true; msg.textContent = t("loading");
+  try { const r = await api("/api/promo/redeem", "POST", { code }); haptic("heavy"); closeM(); alertX(t("promo_ok", { d: dFmt(r.premium_plus_until) })); loadProfile(); }
+  catch (e) { if (msg.isConnected) { msg.innerHTML = ic("warn", 14) + esc(errMsg(e.message)); b.disabled = false; } }
+}
+let sty = {};
+function styleSheet() {
+  if (!window._plus) return promoSheet();
+  sty = { profile_theme: me.profile_theme || "", story_ring_style: me.story_ring_style || "", hide_run_marker: me.hide_run_marker || "" };
+  const grp = (k, label, items) => `<label>${t(label)}</label><div class="chips">${items.map(([v, inner, st]) => `<button class="opt ${sty[k] === v ? "on" : ""}" style="${st || ""}" onclick="sty.${k}='${v}';this.parentNode.querySelectorAll('.opt').forEach(c=>c.classList.toggle('on',c===this))">${inner}</button>`).join("")}</div>`;
+  openM(`<h3 style="margin-bottom:6px">${t("customize")}</h3>`
+    + grp("profile_theme", "theme", [["", "—"], ...Object.entries(THEMES).map(([k, g]) => [k, "", "background:" + g])])
+    + grp("story_ring_style", "ring", [["", "—"], ...RINGS.map((k) => [k, `<span class="ring rs-${k}" style="width:30px;height:30px;padding:0;margin:0"></span>`])])
+    + grp("hide_run_marker", "marker", [["", "—"], ...Object.entries(MARKERS).map(([k, c]) => [k, ic(k, 20), "color:" + c])])
+    + `<button class="btn" id="stySave" onclick="saveStyle()">${t("save")}</button>`);
+}
+async function saveStyle() {
+  const b = $("#stySave"); b.disabled = true;
+  try { await api("/api/profile/style", "POST", sty); Object.assign(me, sty); localStorage.setItem(ME_KEY, JSON.stringify(me)); closeM(); loadProfile(); haptic("medium"); }
+  catch (e) { alertX(errMsg(e.message)); b.disabled = false; }
+}
+const cpOld = (txt, done) => { const a = document.createElement("textarea"); a.value = txt; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); done(); } catch {} a.remove(); };
+function copyId() {
+  const id = me?.public_id; if (!id) return; const done = () => { haptic("medium"); alertX(t("copied")); };
+  try { navigator.clipboard.writeText(id).then(done, () => cpOld(id, done)); } catch { cpOld(id, done); }
+}
+function paintProfile(d, plan) {
+  $("#pId").innerHTML = me.public_id ? `ID <b style="color:#fff;margin:0 4px">${esc(me.public_id)}</b> · <span>${t("copy_id")}</span>` : "";
+  const plus = plan === "premium_plus"; window._plus = plus;
+  $("#pCard").style.background = plus && own(THEMES, me.profile_theme) ? THEMES[me.profile_theme] : "";
+  $("#pAv").parentNode.className = "ring" + (plus && RINGS.includes(me.story_ring_style) ? " rs-" + me.story_ring_style : "");
+  $("#pBio").innerHTML = me.bio ? esc(me.bio) : `<span class="mut" style="justify-content:center">${t("bio_add")}</span>`;
+  $("#pFol").textContent = +d.followers || 0; $("#pFing").textContent = +d.following || 0;
+  const u = $("#pUntil"); if (plus && me.premium_plus_until) { u.style.display = "flex"; u.textContent = t("plus_until", { d: dFmt(me.premium_plus_until) }); } else u.style.display = "none";
+  $("#pStyleBtn").innerHTML = ic(plus ? "star" : "lock", 14) + t("customize");
+  window._mh = (d.highlights || []).map((h) => ({ ...h, users: me, user_id: me.id })); $("#pHl").innerHTML = hlHtml(_mh, "_mh");
+}
+
+// ---------- events
+const fmt = (d) => new Date(d).toLocaleString(LOC[lang || "en"], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+async function loadEvents() { try { events = await api("/api/events?city=" + encodeURIComponent(city)); } catch { events = []; } renderEvents(); }
+function renderEvents() {
+  $("#events").innerHTML = events.length ? events.map((e, i) => `<div class="card" onclick="openEvent(${i})"><div class="row"><h3 style="font-size:15px">${esc(e.title)}</h3><span class="badge ${e.price ? "paid" : ""}">${e.price ? money(e.price, e.city) : t("free")}</span></div>
+  <p class="mut" style="margin:8px 0">${ic("cal", 14)}${fmt(e.starts_at)} &nbsp; ${ic("route", 14)}${esc(e.distance_km)} km</p>
+  <div class="row"><div class="row"><div class="stack">${(e.avatars || []).map((a) => avatar({ photo_url: a })).join("")}</div><span class="mut">${e.participants}</span></div>
+  <button class="btn s" onclick="event.stopPropagation();joinEv(${i})">${e.ticket_code ? t("ticket") : t("join")}</button></div></div>`).join("") : `<p class="mut" style="padding:20px 0">${t("no_events")}</p>`;
+}
+function joinEv(i) {
+  const e = events[i]; if (e.ticket_code) return ticket(e, e.ticket_code); if (!e.price) return doJoin(i);
+  openM(`<h3>${esc(e.title)}</h3><p class="mut" style="margin:8px 0 14px">${t("paid_q", { p: money(e.price, e.city) })}</p><button class="btn" onclick="doJoin(${i})">${ic("check")}${t("confirm")}</button><button class="btn g" style="margin-top:8px" onclick="closeM()">${t("cancel")}</button>`);
+}
+async function doJoin(i) { try { const r = await api("/api/events/join", "POST", { event_id: events[i].id, confirm: true }); haptic("medium"); events[i].ticket_code = r.ticket_code; ticket(events[i], r.ticket_code); renderEvents(); } catch (e) { alertX(e.message); } }
+const mapsUrl = (e) => `https://www.google.com/maps?q=${Number(e.start_lat)},${Number(e.start_lng)}`;
+function ticket(e, c) {
+  openM(`<h3>${esc(e.title)}</h3><p class="mut" style="margin:8px 0">${t("show_code")}</p><div class="card"><div class="code">${esc(c)}</div></div><p class="mut">${ic("clock", 14)}${fmt(e.starts_at)}</p><p class="mut" style="margin:6px 0 14px">${ic("pin", 14)}${esc(e.address || t("meet_pt"))}</p>
+  <button class="btn" id="tkMap">${ic("pin")}${t("open_map")}</button>`);
+  $("#tkMap").onclick = () => { const u = mapsUrl(e); tg?.openLink ? tg.openLink(u) : window.open(u, "_blank"); };
+}
+function openEvent(i) {
+  const e = events[i], mp = [e.start_lng, e.start_lat], r = (e.route || []).map(([a, b]) => [b, a]), has = r.length > 1;
+  const loop = has && hav(r[0][1], r[0][0], r[r.length - 1][1], r[r.length - 1][0]) < 40;
+  openM(`<h3>${esc(e.title)}</h3><p class="mut" style="margin:6px 0">${ic("cal", 14)}${fmt(e.starts_at)} &nbsp; ${ic("route", 14)}${esc(e.distance_km)} km${e.price ? " &nbsp; " + money(e.price, e.city) : ""}</p><p class="mut">${ic("user", 14)}${esc(e.organizer || "")}</p><div class="map" id="evMap"></div>
+  ${has ? `<div class="card" style="margin:0 0 12px"><p class="mut" style="color:#fff"><span class="dot">S</span>${t("route_from")}: ${esc(e.address || t("meet_pt"))}</p><p class="mut" style="color:#fff;margin-top:8px"><span class="dot f">F</span>${t("route_to")}: ${loop ? t("loop") : esc(e.distance_km) + " km"}</p></div>` : `<p class="mut" style="margin-bottom:12px">${t("no_route")}</p>`}
+  <button class="btn" onclick="closeM();joinEv(${i})">${e.ticket_code ? t("ticket") : t("join")}</button>`);
+  mv = new MapView("evMap", { center: mp, zoom: 14 });
+  if (has) {
+    mv.line("route", r); const step = Math.ceil((r.length - 1) / 10);
+    for (let k = 0; k < r.length - 1; k += step) { const [a, b] = [r[k], r[k + 1]], deg = (Math.atan2((b[0] - a[0]) * Math.cos((a[1] * Math.PI) / 180), b[1] - a[1]) * 180) / Math.PI; mv.pin("a" + k, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], `<div style="transform:rotate(${deg}deg);display:grid">${ic("arrow", 12)}</div>`, "arr"); }
+    mv.pin("s", r[0], "S"); mv.pin("f", r[r.length - 1], "F", "f");
+  }
+  mv.pin("m", mp, ic("pin", 14), "meet"); mv.fit(has ? [...r, mp] : [mp]);
+}
+
+// ---------- Hide & Run
+let G = null, poll = null, watch = null, fogT = null, lastC = null, lastSent = 0, lastPos = null, cfg = { r: 300, h: 120, d: 15, c: null };
+const getPos = () => new Promise((res, rej) => navigator.geolocation.getCurrentPosition((p) => res(p.coords), () => rej(new Error(t("err_geo"))), { enableHighAccuracy: true, timeout: 10000 }));
+const chips = (k, vals) => `<div class="chips">${vals.map((v) => `<button class="chip ${cfg[k] === v[1] ? "on" : ""}" onclick="cfg.${k}=${v[1]};this.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===this))">${v[0]}</button>`).join("")}</div>`;
+async function createSheet() {
+  openM(`<h3>${t("create_lobby")}</h3><div class="map" id="zMap" style="height:230px"></div><p class="mut" style="margin-bottom:10px">${ic("pin", 14)}${t("tap_map")}</p>
+  <label>${t("radius")}: <b id="rv">${cfg.r}</b> m</label><input type="range" min="100" max="1500" step="50" value="${cfg.r}" oninput="cfg.r=+this.value;$('#rv').textContent=this.value;drawZone()">
+  <label>${t("hide_t")}</label>${chips("h", [[1, 60], [2, 120], [3, 180], [5, 300]].map(([n, v]) => [n + " " + t("min"), v]))}<label>${t("dur")}</label>${chips("d", [10, 15, 20, 30].map((n) => [n + " " + t("min"), n]))}<button class="btn" onclick="createGame()">${t("create")}</button>`);
+  let c; try { const p = await getPos(); c = [p.longitude, p.latitude]; } catch (e) { alertX(e.message); c = cfg.c || CITY_C[city] || CITY_C.Almaty; }
+  if (!$("#zMap")) return; cfg.c = c; mv?.remove(); mv = new MapView("zMap", { center: c, zoom: 15 }); mv.m.on("click", (e) => { cfg.c = [e.lngLat.lng, e.lngLat.lat]; drawZone(); }); drawZone();
+}
+function drawZone() { if (!mv || !cfg.c) return; mv.circle("z", cfg.c, cfg.r, { fill: "#E3171E", fo: 0.2, line: "#fff", lw: 2.5 }); mv.pin("c", cfg.c, "", "me"); mv.fitCircle(cfg.c, cfg.r); }
+const joinSheet = () => openM(`<h3>${t("join")}</h3><label>${t("lobby_code")}</label><input id="gCode" maxlength="5" style="text-transform:uppercase;text-align:center;font:900 24px Unbounded"><button class="btn" onclick="joinGame()">${t("join")}</button>`);
+async function createGame() { try { const l = await api("/api/game/create", "POST", { lat: cfg.c[1], lng: cfg.c[0], radius_m: cfg.r, hide_seconds: cfg.h, duration_min: cfg.d }); closeM(); enterLobby(l); } catch (e) { alertX(e.message); } }
+async function joinGame() { try { const l = await api("/api/game/join", "POST", { code: $("#gCode").value }); closeM(); enterLobby(l); } catch (e) { alertX(e.message); } }
+function enterLobby(l) {
+  cleanupGame();
+  G = { id: l.id, code: l.code, l, host: me && l.host_id === me.id, fog: [] }; $("#gMenu").style.display = "none"; $("#gLobby").style.display = "block"; $("#lCode").textContent = l.code;
+  const c = [l.center_lng, l.center_lat]; G.mv = new MapView("gMap", { center: c, zoom: 15 }); G.mv.circle("zone", c, l.radius_m, { fill: "#E3171E", fo: 0.12, line: "#fff", lw: 2.5 }); G.mv.fitCircle(c, l.radius_m);
+  watch = navigator.geolocation.watchPosition((p) => { lastC = p.coords; showSelf(); }, () => {}, { enableHighAccuracy: true });
+  tick(); poll = setInterval(tick, 5000); fogT = setInterval(drawFog, 150);
+}
+function showSelf() {
+  if (!G || !lastC) return; const ll = [lastC.longitude, lastC.latitude]; pinSelf(ll); G.mv.circle("acc", ll, Math.max(lastC.accuracy, 3), { fill: "#fff", fo: 0.15, line: "#fff", lw: 1, dash: [2, 2] });
+  $("#warn").style.display = hav(lastC.latitude, lastC.longitude, G.l.center_lat, G.l.center_lng) > G.l.radius_m ? "flex" : "none";
+}
+async function tick() {
+  if (!G) return; const body = { lobby_id: G.id }, c = lastC;
+  if (c && (!lastPos || Date.now() - lastSent >= 20000 || hav(lastPos.latitude, lastPos.longitude, c.latitude, c.longitude) >= 12)) { body.lat = c.latitude; body.lng = c.longitude; lastSent = Date.now(); lastPos = c; }
+  const g = G; try { const r = await api("/api/game/ping", "POST", body); if (G === g) render(r); } catch (e) { if (G === g) $("#gRole").textContent = e.message; }
+}
+function render(s) {
+  G.l = s.lobby; G.host = G.host || s.lobby.host_id === me?.id; G.fog = s.players.filter((p) => p.fog).map((p) => p.fog); G.every = (s.reveal_every || 240) * 1000;
+  $("#lPlayers").innerHTML = `<b>${t("players")} (${s.players.length})</b>` + s.players.map((p) => `<p class="mut" style="margin-top:6px">${ic(p.role === "seeker" ? "search" : "run", 15)}${esc(p.name)}${p.self ? " (" + t("you") + ")" : ""}${p.outside ? " · " + t("outside") : ""}</p>`).join("");
+  const pl = s.lobby.status === "playing"; $("#startBtn").style.display = G.host && s.lobby.status === "lobby" ? "flex" : "none";
+  $("#gRole").innerHTML = pl ? (s.me_role === "seeker" ? ic("search") + t("seeker") : ic("run") + t("hider")) : s.lobby.status === "finished" ? t("over") : t("waiting");
+  const x = s.hide_left > 0 ? s.hide_left : s.seconds_left; $("#gTime").textContent = x != null && pl ? (s.hide_left > 0 ? t("hiding") + " " : "") + Math.floor(x / 60) + ":" + String(Math.floor(x % 60)).padStart(2, "0") : "";
+  G.selfMk = s.players.find((p) => p.self)?.marker || ""; s.players.filter((p) => !p.self).forEach(pinPlayer); showSelf();
+}
+// Premium Plus marker: server sends p.marker only while premium_plus_until > now(); otherwise the normal dot
+function pinPlayer(p) {
+  const base = "p" + p.user_id + ":", k = mkKey(p.marker); Object.keys(G.mv.mk).filter((x) => x.startsWith(base) && x !== base + k).forEach((x) => G.mv.unpin(x));
+  p.lat != null ? G.mv.pin(base + k, [p.lng, p.lat], k ? ic(k, 16) : ic("search", 14), k ? "plus m-" + k : "f") : G.mv.unpin(base + k);
+}
+function pinSelf(ll) {
+  const k = mkKey(G.selfMk); Object.keys(G.mv.mk).filter((x) => x.startsWith("me:") && x !== "me:" + k).forEach((x) => G.mv.unpin(x));
+  G.mv.pin("me:" + k, ll, k ? ic(k, 16) : "", k ? "plus m-" + k : "me");
+}
+function drawFog() {
+  if (!G || G.mv.dead || !G.fog.length || !G.every) return; const n = Date.now();
+  G.mv.src("fog", { type: "FeatureCollection", features: G.fog.map((f) => { const age = n - new Date(f.at), p = MapView.circlePoly(f.lng, f.lat, 90 * (1 + 0.1 * Math.sin(n / 350))); p.properties.op = Math.max(0, 0.5 * (1 - age / G.every)) * (0.75 + 0.25 * Math.sin(n / 350)); return p; }) },
+    [{ id: "fog-f", type: "fill", paint: { "fill-color": "#E3171E", "fill-opacity": ["get", "op"] } }, { id: "fog-l", type: "line", paint: { "line-color": "#fff", "line-width": 1.5, "line-opacity": ["get", "op"] } }]);
+}
+async function startGame() { try { await api("/api/game/start", "POST", { lobby_id: G.id }); tick(); haptic("heavy"); } catch (e) { alertX(e.message); } }
+function shareCode() { const x = `Hide & Run! Code: ${G.code}`; tg?.openTelegramLink ? tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent("https://t.me/" + BOT_APP)}&text=${encodeURIComponent(x)}`) : navigator.clipboard?.writeText(x); }
+function cleanupGame() { clearInterval(poll); clearInterval(fogT); poll = fogT = null; if (watch != null) { navigator.geolocation.clearWatch(watch); watch = null; } try { G?.mv.remove(); } catch {} G = null; lastPos = null; lastC = null; lastSent = 0; }
+function leaveGame() { cleanupGame(); $("#gLobby").style.display = "none"; $("#gMenu").style.display = "block"; }
+
+// ---------- profile + organizer
+const PLAN = { free: "Free", pro: "Pro", pro_plus: "Pro Plus", premium_plus: "Premium Plus" };
+async function loadProfile() {
+  $("#pAv").innerHTML = avatar(me); $("#pName").textContent = me?.full_name || ""; $("#pSub").innerHTML = ic("pin", 14) + (me?.city || city); $("#pCity").value = city; $("#pLang").value = lang || "en";
+  try {
+    const d = await api("/api/me"), plan = d.is_premium_plus ? "premium_plus" : (d.user?.plan || d.plan || "free"); $("#pPlan").textContent = PLAN[plan] || plan; $("#pPlan").classList.toggle("paid", plan === "pro_plus" || plan === "premium_plus"); if (d.user) { me = { ...me, ...d.user, plus: !!d.is_premium_plus }; localStorage.setItem(ME_KEY, JSON.stringify(me)); } paintProfile(d, plan); $("#sEv").textContent = d.events.length; $("#sWin").textContent = d.games; $("#sKm").textContent = +d.km.toFixed(1);
+    window._tk = d.events; $("#myEvents").innerHTML = d.events.map((e, i) => `<div class="card" onclick="ticket(_tk[${i}],_tk[${i}].ticket_code)"><div class="row"><b>${esc(e.title)}</b>${ic("ticket", 18)}</div><p class="mut">${fmt(e.starts_at)}</p></div>`).join("") || `<p class="mut" style="padding:10px 0">${t("none_yet")}</p>`;
+    if (plan === "free") $("#orgBox").innerHTML = `<div class="card"><b>${t("org_title")}</b><p class="mut" style="margin:6px 0 10px;display:block">${t("org_desc")}</p><button class="btn" onclick="promoSheet()">${t("sub")}</button></div>`;
+    else { const mine = await api("/api/events/mine"); window._mine = mine; $("#orgBox").innerHTML = `<button class="btn" style="margin:12px 0" onclick="eventForm('${plan}')">${ic("plus")}${t("new_event")}</button>` + mine.map((e, i) => `<div class="card"><div class="row"><b>${esc(e.title)}</b><span class="badge">${e.event_participants?.[0]?.count ?? 0}</span></div><p class="mut" style="margin:6px 0 10px">${fmt(e.starts_at)}</p><div class="row"><button class="btn g s" onclick="shareEv('${e.id}')">${ic("share")}${t("link")}</button><button class="btn s" onclick="checkSheet(${i})">${ic("check")}${t("check_code")}</button></div></div>`).join(""); }
+  } catch (e) { $("#myEvents").innerHTML = `<p class="mut" style="padding:10px 0;color:#fff">${ic("warn", 14)}${t("err_load")}: ${esc(e.message)}</p>`; }
+}
+const eventForm = (plan) => openM(`<h3>${t("new_event")}</h3><label>${t("ev_title")}</label><input id="eT"><label>${t("ev_dt")}</label><input id="eD" type="datetime-local"><label>${t("ev_km")}</label><input id="eK" type="number" value="5"><label>${t("ev_addr")}</label><input id="eA">${plan === "pro_plus" || plan === "premium_plus" ? `<label>${t("ev_price", { c: curSym(city) })}</label><input id="eP" type="number" value="0">` : ""}<p class="mut" style="margin-bottom:10px">${ic("pin", 14)}${t("ev_loc")}</p><button class="btn" onclick="createEv()">${t("create")}</button>`);
+async function createEv() {
+  try { const c = await getPos(), ti = $("#eT").value, d = $("#eD").value; if (!ti || !d) return alertX(t("err_fill"));
+    await api("/api/events/create", "POST", { title: ti, starts_at: new Date(d).toISOString(), distance_km: $("#eK").value, address: $("#eA").value, price: $("#eP")?.value || 0, city, lat: c.latitude, lng: c.longitude }); closeM(); loadProfile(); loadEvents(); } catch (e) { alertX(e.message); }
+}
+function shareEv(id) { const link = `https://t.me/${BOT_APP}?startapp=ev_${id}`; navigator.clipboard?.writeText(link); alertX(t("link_copied") + "\n" + link); }
+const checkSheet = (i) => openM(`<h3>${esc(_mine[i].title)}</h3><label>${t("part_code")}</label><input id="cc" maxlength="6" style="text-transform:uppercase;text-align:center;font:900 24px Unbounded"><button class="btn" onclick="checkIn('${_mine[i].id}')">${t("check")}</button>`);
+async function checkIn(id) { try { const r = await api("/api/events/checkin", "POST", { event_id: id, code: $("#cc").value }); haptic("medium"); alertX(t("checked", { n: r.name })); closeM(); } catch (e) { alertX(e.message); } }
+
+function start() {
+  $("#cityPill").textContent = city; show("home"); loadStories(); loadEvents().then(async () => {
+    const sp = tg?.initDataUnsafe?.start_param; if (sp?.startsWith("ev_")) { try { const [e] = await api("/api/events?id=" + sp.slice(3)); if (e) { events = [e, ...events.filter((x) => x.id !== e.id)]; openEvent(0); } } catch {} }
+  });
+}
+icons(); if (!lang) show("langScr"); else { applyLang(); me ? start() : show("onb"); }
+</script></body></html>
